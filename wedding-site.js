@@ -19,6 +19,10 @@
       'images/gallery/photo-1.jpeg',
       'images/gallery/photo-2.jpeg',
       'images/gallery/photo-3.jpeg',
+      'images/gallery/photo-4.jpeg',
+      'images/gallery/photo-5.jpeg',
+      'images/gallery/photo-6.jpeg',
+      'images/gallery/photo-7.jpeg',
     ],
     slideSeconds: 5,
 
