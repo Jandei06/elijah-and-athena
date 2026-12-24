@@ -9,6 +9,25 @@
     location: 'Living Spirit Centre, 3018 Dog River Avenue, Regina, SK S4V 1M1',
     // Paste your Google Apps Script Web App URL here (see google-apps-script.gs)
     rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbzdaJrL-lEpLY3lWx5NVtYCHUBJIL58U-aVNpzvapQcYh9Tx4zzPR2VlNnQxjGV-zEuJw/exec',
+
+    // ----- Photo slideshow -----
+    // Put your photos in the images/gallery/ folder and list them here, e.g.
+    // photos: ['images/gallery/photo-1.jpg', 'images/gallery/photo-2.jpg'],
+    // (or { src: 'images/gallery/photo-1.jpg', alt: 'Elijah and Athena at ...' } for a description)
+    // Leave the list empty and the Gallery section stays hidden.
+    photos: [
+      'images/gallery/photo-1.jpeg',
+      'images/gallery/photo-2.jpeg',
+      'images/gallery/photo-3.jpeg',
+    ],
+    slideSeconds: 5,
+
+    // ----- Music (starts when the guest opens the envelope) -----
+    // Spotify track ID (the part after /track/ in the link).
+    spotifyTrack: '0fUB9bwvKLRpOB18YZHz5N',
+    // OPTIONAL, more reliable: an MP3 you host yourself, e.g. 'music/our-song.mp3'.
+    // If this is filled in it is used INSTEAD of Spotify.
+    musicFile: '',
   };
 
   // ===== Entourage tabs (with arrow-key support) =====
@@ -39,6 +58,139 @@
     });
   });
 
+  // ===== Photo slideshow (needs #gallery with #slideshow) =====
+  (function () {
+    const section = document.getElementById('gallery');
+    const root = document.getElementById('slideshow');
+    const list = (CONFIG.photos || []).map((p) => (typeof p === 'string' ? { src: p, alt: '' } : p));
+    if (!section || !root || !list.length) return;
+    section.hidden = false;
+    const navLink = document.getElementById('nav-gallery');
+    if (navLink) navLink.hidden = false;
+
+    const track = root.querySelector('.ss-track');
+    const dotsBox = root.querySelector('.ss-dots');
+    const slides = list.map((p, i) => {
+      const s = document.createElement('div');
+      s.className = 'ss-slide';
+      s.setAttribute('role', 'group');
+      s.setAttribute('aria-roledescription', 'slide');
+      s.setAttribute('aria-label', `${i + 1} of ${list.length}`);
+      const bg = document.createElement('img');
+      bg.className = 'ss-bg'; bg.alt = ''; bg.setAttribute('aria-hidden', 'true'); bg.loading = 'lazy';
+      const im = document.createElement('img');
+      im.className = 'ss-img'; im.alt = p.alt || 'Elijah and Athena'; im.loading = i === 0 ? 'eager' : 'lazy';
+      // If a file is .jpeg / .JPG instead of .jpg, try the other spellings automatically
+      const exts = ['jpg', 'jpeg', 'JPG', 'JPEG', 'png', 'PNG'];
+      const base = p.src.replace(/\.[A-Za-z]+$/, '');
+      let tries = 0;
+      const next = () => {
+        if (tries >= exts.length) { s.remove(); return; }
+        const u = base + '.' + exts[tries++];
+        im.src = u; bg.src = u;
+      };
+      im.addEventListener('error', next);
+      next();
+      s.append(bg, im);
+      track.appendChild(s);
+      return s;
+    });
+    const dots = list.map((_, i) => {
+      const d = document.createElement('button');
+      d.type = 'button'; d.className = 'ss-dot'; d.setAttribute('aria-label', `Go to photo ${i + 1}`);
+      d.addEventListener('click', () => { go(i); restart(); });
+      dotsBox.appendChild(d);
+      return d;
+    });
+
+    let cur = 0, timer = null;
+    const go = (n) => {
+      cur = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('is-active', i === cur));
+      dots.forEach((d, i) => { d.classList.toggle('is-active', i === cur); d.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+    };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stop = () => { clearInterval(timer); timer = null; };
+    const start = () => { if (reduce || slides.length < 2 || timer) return; timer = setInterval(() => go(cur + 1), (CONFIG.slideSeconds || 5) * 1000); };
+    const restart = () => { stop(); start(); };
+
+    root.querySelector('.ss-prev').addEventListener('click', () => { go(cur - 1); restart(); });
+    root.querySelector('.ss-next').addEventListener('click', () => { go(cur + 1); restart(); });
+    if (slides.length < 2) root.querySelectorAll('.ss-btn, .ss-dots').forEach((el) => (el.hidden = true));
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', start);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', start);
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { go(cur - 1); restart(); }
+      if (e.key === 'ArrowRight') { go(cur + 1); restart(); }
+    });
+    let x0 = null;
+    root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+    root.addEventListener('touchend', (e) => {
+      if (x0 !== null) {
+        const dx = e.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
+      }
+      x0 = null; start();
+    }, { passive: true });
+    // only run the timer while the slideshow is on screen
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((en) => (en[0].isIntersecting ? start() : stop()), { threshold: 0.25 }).observe(root);
+    } else start();
+    go(0);
+  })();
+
+  // ===== Background music (Spotify embed, or your own MP3) =====
+  const music = (function () {
+    const panel = document.getElementById('music-player');
+    const hideBtn = document.getElementById('music-hide');
+    const fab = document.getElementById('music-fab');
+    const audio = document.getElementById('bg-audio');
+    const embed = document.getElementById('spotify-embed');
+    if (!panel || !fab) return { play() {} };
+    const useFile = !!CONFIG.musicFile && audio;
+    const useSpotify = !useFile && !!CONFIG.spotifyTrack && embed;
+    if (!useFile && !useSpotify) return { play() {} };
+
+    if (useFile) {
+      audio.src = CONFIG.musicFile;
+      const sync = () => { fab.classList.toggle('is-playing', !audio.paused); fab.setAttribute('aria-label', audio.paused ? 'Play music' : 'Pause music'); };
+      audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
+      fab.addEventListener('click', () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
+      return { play() { fab.hidden = false; audio.volume = 0.7; audio.play().catch(() => {}); sync(); } };
+    }
+
+    // Spotify
+    let ctrl = null, wantPlay = false, loaded = false;
+    const collapse = (c) => { panel.classList.toggle('is-collapsed', c); fab.hidden = !c; };
+    hideBtn.addEventListener('click', () => collapse(true));
+    fab.addEventListener('click', () => collapse(false));
+    const load = () => {
+      if (loaded) return; loaded = true;
+      window.onSpotifyIframeApiReady = (API) => {
+        API.createController(embed, { uri: 'spotify:track:' + CONFIG.spotifyTrack, width: '100%', height: 80 }, (c) => {
+          ctrl = c;
+          c.addListener('playback_update', (e) => fab.classList.toggle('is-playing', !!e.data && !e.data.isPaused));
+          if (wantPlay) c.play();
+        });
+      };
+      const s = document.createElement('script');
+      s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+      s.async = true;
+      document.body.appendChild(s);
+    };
+    load();
+    return {
+      play() {
+        panel.hidden = false;
+        requestAnimationFrame(() => collapse(false));
+        wantPlay = true;
+        if (ctrl) ctrl.play();
+      },
+    };
+  })();
+
   // ===== Envelope intro (needs #envelope-intro and #envelope-open) =====
   const intro = document.getElementById('envelope-intro');
   const openBtn = document.getElementById('envelope-open');
@@ -56,6 +208,7 @@
     const open = () => {
       if (opened) return;
       opened = true;
+      music.play();   // runs on the guest's tap, so browsers allow sound
       intro.classList.add('is-open');
       setTimeout(() => intro.classList.add('is-leaving'), reduce ? 100 : 2500);
       setTimeout(finish, reduce ? 300 : 3300);
