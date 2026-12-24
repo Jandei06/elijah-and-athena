@@ -185,6 +185,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       .env-flap, .env-card, #envelope-intro.is-leaving .env { transition-duration: .01s !important; transition-delay: 0s !important; }
     }
   </style>
+  <style>
+    /* ===== Photo slideshow ===== */
+    .ss { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 78vh; border-radius: 16px; overflow: hidden; background: #efe6d6; border: 1px solid #d2c3c6; box-shadow: 0 18px 40px -22px rgba(113,84,93,.5); touch-action: pan-y; }
+    @media (min-width: 640px) { .ss { aspect-ratio: 3 / 2; } }
+    .ss-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+    .ss-slide.is-active { opacity: 1; pointer-events: auto; }
+    .ss-slide .ss-bg { position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(22px) brightness(1.05); opacity: .55; }
+    .ss-slide .ss-img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+    .ss-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; cursor: pointer; background: rgba(255,253,248,.85); color: #71545D; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .ss-btn:hover { background: #fff; }
+    .ss-btn:focus-visible, .ss-dot:focus-visible { outline: 2px solid #71545D; outline-offset: 2px; }
+    .ss-prev { left: .6rem; } .ss-next { right: .6rem; }
+    .ss-dots { position: absolute; left: 0; right: 0; bottom: .7rem; z-index: 3; display: flex; justify-content: center; gap: .45rem; flex-wrap: wrap; padding: 0 1rem; }
+    .ss-dot { width: .6rem; height: .6rem; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1px rgba(113,84,93,.35); }
+    .ss-dot.is-active { background: #71545D; }
+    @media (prefers-reduced-motion: reduce) { .ss-slide { transition-duration: .01s; } }
+    /* ===== Music player ===== */
+    .music { position: fixed; right: 12px; bottom: 12px; z-index: 40; width: min(92vw, 360px); transition: transform .45s ease, opacity .45s ease; }
+    .music.is-collapsed { transform: translateY(160%); opacity: 0; pointer-events: none; }
+    .music-frame { border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px -8px rgba(0,0,0,.35); background: #fff; min-height: 80px; }
+    .music-hide { position: absolute; top: -2rem; right: 0; border: 0; cursor: pointer; border-radius: 9999px; padding: .3rem .8rem; font: 600 .7rem/1 Lato, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: #71545D; }
+    .music-fab { position: fixed; right: 14px; bottom: 14px; z-index: 41; width: 3rem; height: 3rem; border-radius: 50%; border: 0; cursor: pointer; background: #71545D; color: #fff; font-size: 1.3rem; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+    .music-fab.is-playing { animation: fabPulse 2s ease-in-out infinite; }
+    @keyframes fabPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(113,84,93,.45), 0 6px 16px rgba(0,0,0,.3); } 50% { box-shadow: 0 0 0 10px rgba(113,84,93,0), 0 6px 16px rgba(0,0,0,.3); } }
+  </style>
   <noscript><style>#envelope-intro { display: none !important; }</style></noscript>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-surface-variant selection:text-light-on-surface">
@@ -224,6 +249,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </a>
           <a href="#entourage" class="font-label text-label-lg uppercase tracking-wider text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
             <span data-design-text-token="label-lg">Entourage</span>
+          </a>
+          <a href="#gallery" id="nav-gallery" hidden class="font-label text-label-lg uppercase tracking-wider text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Gallery</span>
           </a>
         </nav>
 
@@ -584,6 +612,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
+      <!-- Photo Slideshow (photos are listed in wedding-site.js → CONFIG.photos; hidden until there is at least one) -->
+      <section id="gallery" hidden class="border-t border-light-outline-variant py-16">
+        <div class="relative z-10 max-w-3xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="text-center flex flex-col gap-gutter-xs">
+            <p data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-widest text-light-secondary">
+              Our Moments
+            </p>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+              Elijah &amp; Athena
+            </h2>
+          </div>
+          <div id="slideshow" class="ss" role="region" aria-roledescription="carousel" aria-label="Photo slideshow" tabindex="0">
+            <div class="ss-track"></div>
+            <button type="button" class="ss-btn ss-prev" aria-label="Previous photo">&#8249;</button>
+            <button type="button" class="ss-btn ss-next" aria-label="Next photo">&#8250;</button>
+            <div class="ss-dots"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Scripture Quote Band -->
       <section class="border-t border-light-outline-variant py-16">
         <div class="relative z-10 max-w-3xl mx-auto px-page-margin text-center flex flex-col items-center gap-gutter-md">
@@ -675,6 +723,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
 
   </div>
+
+  <!-- Background music (see wedding-site.js → CONFIG.spotifyTrack / CONFIG.musicFile) -->
+  <div id="music-player" class="music is-collapsed" hidden>
+    <button type="button" id="music-hide" class="music-hide" aria-label="Hide music player">Hide</button>
+    <div class="music-frame"><div id="spotify-embed"></div></div>
+  </div>
+  <audio id="bg-audio" loop preload="none"></audio>
+  <button type="button" id="music-fab" class="music-fab" hidden aria-label="Music">&#9835;</button>
 
   <script src="wedding-site.js"></script>
 
