@@ -663,7 +663,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <form id="rsvp-form" class="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
             <!-- COMPONENT: input-field-text -->
             <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-2 w-full">
-              <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider text-light-on-surface">Full name</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider text-light-on-surface">Your full name</span>
               <input id="rsvp-name" type="text" required="" placeholder="Enter your full name" aria-describedby="rsvp-name-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
               <span id="rsvp-name-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Your name as it appears on the invitation</span>
             </label>
@@ -678,7 +678,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </label>
 
             <fieldset class="flex flex-col gap-gutter-sm">
-              <legend data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider text-light-on-surface mb-1">Attendance</legend>
+              <legend data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider text-light-on-surface mb-1">Your attendance</legend>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <label class="flex items-center gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low px-4 py-3 cursor-pointer hover:bg-light-surface-container transition-colors duration-state-change">
                   <input type="radio" name="attendance" value="accept" checked="" class="text-light-primary focus:ring-light-primary">
@@ -690,6 +690,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </label>
               </div>
             </fieldset>
+
+            <!-- Family members / extra guests: one email covers everyone -->
+            <div id="party-block" class="flex flex-col gap-gutter-sm border-t border-light-outline-variant pt-gutter-lg">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider text-light-on-surface">Family members &amp; guests</span>
+                <span id="party-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Replying for your family? Add each person here, including the kids. One email is enough for everyone.</span>
+              </div>
+              <div id="party-list" class="flex flex-col gap-gutter-sm" aria-describedby="party-hint"></div>
+              <button type="button" id="add-guest" class="self-start inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2 text-light-primary transition-colors duration-state-change hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Add a family member or guest</span>
+              </button>
+            </div>
 
             <!-- COMPONENT: button-primary -->
             <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3 text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
