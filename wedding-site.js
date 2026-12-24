@@ -6,7 +6,7 @@
     ceremonyStart: '2027-03-13T13:00:00-06:00',
     ceremonyEnd: '2027-03-13T16:00:00-06:00',
     eventTitle: 'Elijah & Athena’s Wedding',
-    location: 'Living Spirit Centre, 3018 Dog River Avenue, Regina, SK S4V 1M1',
+    location: 'Living Spirit Centre, 3018 Doan Dr., Regina, SK S4V 1M1',
     // Paste your Google Apps Script Web App URL here (see google-apps-script.gs)
     rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbzdaJrL-lEpLY3lWx5NVtYCHUBJIL58U-aVNpzvapQcYh9Tx4zzPR2VlNnQxjGV-zEuJw/exec',
 
@@ -16,13 +16,13 @@
     // (or { src: 'images/gallery/photo-1.jpg', alt: 'Elijah and Athena at ...' } for a description)
     // Leave the list empty and the Gallery section stays hidden.
     photos: [
-      'images/gallery/photo-1.jpeg',
-      'images/gallery/photo-2.jpeg',
-      'images/gallery/photo-3.jpeg',
-      'images/gallery/photo-4.jpeg',
-      'images/gallery/photo-5.jpeg',
-      'images/gallery/photo-6.jpeg',
-      'images/gallery/photo-7.jpeg',
+      'images/gallery/photo-1.jpg',
+      'images/gallery/photo-2.jpg',
+      'images/gallery/photo-3.jpg',
+      'images/gallery/photo-4.jpg',
+      'images/gallery/photo-5.jpg',
+      'images/gallery/photo-6.jpg',
+      'images/gallery/photo-7.jpg',
     ],
     slideSeconds: 5,
 
@@ -278,6 +278,40 @@
 
   const val = (id) => (document.getElementById(id)?.value || '').trim();
 
+  // ----- Family members / extra guests (one email covers everyone) -----
+  const MAX_GUESTS = 12;
+  const partyList = document.getElementById('party-list');
+  const addGuestBtn = document.getElementById('add-guest');
+  const inputCls = 'w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary';
+  const renumber = () => {
+    partyList.querySelectorAll('.guest-row').forEach((row, i) => {
+      row.querySelector('.guest-name').setAttribute('aria-label', `Guest ${i + 2} full name`);
+      row.querySelector('.guest-att').setAttribute('aria-label', `Guest ${i + 2} attendance`);
+      row.querySelector('.guest-remove').setAttribute('aria-label', `Remove guest ${i + 2}`);
+    });
+    if (addGuestBtn) addGuestBtn.hidden = partyList.children.length >= MAX_GUESTS;
+  };
+  const addGuest = () => {
+    if (!partyList || partyList.children.length >= MAX_GUESTS) return;
+    const row = document.createElement('div');
+    row.className = 'guest-row flex flex-col sm:flex-row gap-gutter-sm sm:items-center';
+    row.innerHTML =
+      `<input type="text" class="guest-name ${inputCls} sm:flex-1" placeholder="Guest full name" autocomplete="off" maxlength="80">` +
+      `<select class="guest-att ${inputCls} sm:w-52"><option value="accept">Joyfully Accepts</option><option value="decline">Regretfully Declines</option></select>` +
+      `<button type="button" class="guest-remove self-end sm:self-auto shrink-0 rounded-full border border-light-outline-variant px-4 py-2 text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md uppercase tracking-wider">Remove</button>`;
+    row.querySelector('.guest-remove').addEventListener('click', () => { row.remove(); renumber(); addGuestBtn?.focus(); });
+    partyList.appendChild(row);
+    renumber();
+    row.querySelector('.guest-name').focus();
+  };
+  if (addGuestBtn && partyList) addGuestBtn.addEventListener('click', addGuest);
+  const readGuests = () =>
+    partyList
+      ? Array.from(partyList.querySelectorAll('.guest-row'))
+          .map((r) => ({ name: r.querySelector('.guest-name').value.trim(), attendance: r.querySelector('.guest-att').value }))
+          .filter((g) => g.name)
+      : [];
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errBox.hidden = true;
@@ -287,6 +321,7 @@
       name: val('rsvp-name'),
       email: val('rsvp-email'),
       attendance: form.querySelector('input[name="attendance"]:checked')?.value || 'accept',
+      guests: readGuests(),   // everyone else in the party; same email, separate rows in the Sheet
       message: val('rsvp-message'),
       submittedAt: new Date().toISOString(),
     };
@@ -315,10 +350,14 @@
         console.warn('rsvpEndpoint is empty: RSVP saved in this browser only.');
       }
       const first = data.name.split(' ')[0] || 'friend';
-      confirmationText.textContent =
-        data.attendance === 'decline'
-          ? `Thank you, ${first}. You will be missed on our wedding day.`
-          : `Thank you, ${first}. Your RSVP is confirmed. We can’t wait to celebrate with you.`;
+      const everyone = [{ name: data.name, attendance: data.attendance }, ...data.guests];
+      const going = everyone.filter((g) => g.attendance !== 'decline');
+      const joinNames = (a) => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+      confirmationText.textContent = !going.length
+        ? `Thank you, ${first}. You will be missed on our wedding day.`
+        : everyone.length === 1
+          ? `Thank you, ${first}. Your RSVP is confirmed. We can’t wait to celebrate with you.`
+          : `Thank you, ${first}. We’ve saved your RSVP for ${joinNames(going.map((g) => g.name))}.`;
       form.hidden = true;
       confirmation.hidden = false;
       confirmation.scrollIntoView({ behavior: 'smooth', block: 'center' });
